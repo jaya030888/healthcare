@@ -3268,6 +3268,14 @@ select:focus {
 
     .hero-heading {
         font-size: 2.2rem;
+        overflow-wrap: anywhere;
+    }
+
+    .page-content-container h1,
+    .page-content-container h2,
+    .page-content-container h3,
+    .section-lead-subtitle {
+        overflow-wrap: anywhere;
     }
 
     .stats-container {

@@ -214,11 +214,13 @@ const translations = {
 };
 
 function initLanguageSwitcher() {
-    const languageButton = document.getElementById('lang-btn');
-    if (!languageButton) return;
+    const languageButtons = document.querySelectorAll('.lang-btn');
+    if (languageButtons.length === 0) return;
 
-    languageButton.addEventListener('click', () => {
-        setSiteLanguage(activeLanguage === 'en' ? 'hi' : 'en');
+    languageButtons.forEach(languageButton => {
+        languageButton.addEventListener('click', () => {
+            setSiteLanguage(activeLanguage === 'en' ? 'hi' : 'en');
+        });
     });
 
     updateLanguageButton();
@@ -272,7 +274,9 @@ async function translateRemainingPageContent() {
         if (!hindiTextCache.has(originalText)) {
             hindiTextCache.set(originalText, await translateToHindi(originalText));
         }
-        node.nodeValue = hindiTextCache.get(originalText);
+        const translatedText = restoreProtectedNames(hindiTextCache.get(originalText));
+        hindiTextCache.set(originalText, translatedText);
+        node.nodeValue = translatedText;
     });
 }
 
@@ -304,8 +308,12 @@ async function translateToHindi(text) {
     if (!response.ok) return text;
 
     const result = await response.json();
-    return (result[0]?.map(segment => segment[0]).join('') || text)
-        .replace(/\[\[\s*AMITI_WELFARE_SOCIETY\s*\]\]/gi, 'Amiti Welfare Society')
+    return restoreProtectedNames(result[0]?.map(segment => segment[0]).join('') || text);
+}
+
+function restoreProtectedNames(text) {
+    return text
+        .replace(/\[\[[^\]]*AMITI[^\]]*WELFARE[^\]]*\]\]/gi, 'Amiti Welfare Society')
         .replace(/\[\[\s*AMITI\s*\]\]/gi, 'Amiti');
 }
 
@@ -325,16 +333,18 @@ async function runWithConcurrency(items, concurrency, task) {
 }
 
 function updateLanguageButton() {
-    const languageButton = document.getElementById('lang-btn');
-    if (!languageButton) return;
+    const languageButtons = document.querySelectorAll('.lang-btn');
+    if (languageButtons.length === 0) return;
 
     const switchingToHindi = activeLanguage === 'en';
-    languageButton.textContent = switchingToHindi ? 'हिंदी' : 'English';
-    languageButton.setAttribute(
-        'aria-label',
-        switchingToHindi ? 'Switch language to Hindi' : 'Switch language to English'
-    );
-    languageButton.setAttribute('title', languageButton.getAttribute('aria-label'));
+    languageButtons.forEach(languageButton => {
+        languageButton.textContent = switchingToHindi ? 'हिंदी' : 'English';
+        languageButton.setAttribute(
+            'aria-label',
+            switchingToHindi ? 'Switch language to Hindi' : 'Switch language to English'
+        );
+        languageButton.setAttribute('title', languageButton.getAttribute('aria-label'));
+    });
     document.documentElement.lang = activeLanguage;
 
     document.querySelectorAll('[data-i18n], [data-i18n-html]').forEach(element => {
