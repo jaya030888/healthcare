@@ -129,6 +129,9 @@ const donationCalculations = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    // English / Hindi language toggle in the header
+    initLanguageSwitcher();
+
     // Initial Routing Setup
     handleHashRouting();
     window.addEventListener('hashchange', handleHashRouting);
@@ -162,6 +165,92 @@ document.addEventListener('DOMContentLoaded', () => {
     // Custom simulated video player play/pause toggle
     initVideoPlayer();
 });
+
+/* ==========================================
+   LANGUAGE SWITCHER
+   ========================================== */
+let activeLanguage = 'en';
+
+const translations = {
+    en: {
+        'nav-home': 'Home',
+        'nav-about': 'About Us',
+        'nav-programmes': 'Programmes',
+        'nav-projects': 'Projects',
+        'nav-gallery': 'Gallery',
+        'nav-involved': 'Get Involved',
+        'nav-contact': 'Contact',
+        'donate-now': 'Donate Now',
+        'hero-location': 'BHOPAL • SEHORE • MADHYA PRADESH',
+        'hero-heading': 'Advancing preventive healthcare <br><span class="highlight-text">through community action.</span>',
+        'hero-subheading': 'Amiti Welfare Society is a not-for-profit organisation working to build a healthy society for all, along with community-based livelihood opportunities.',
+        'hero-support': 'Support Our Work →',
+        'hero-learn': 'Learn About Us',
+        'sdg-health': 'Good Health & Well-being',
+        'sdg-gender': 'Gender Equality',
+        'tax-eligible': 'Tax Exemption Eligible'
+    },
+    hi: {
+        'nav-home': 'होम',
+        'nav-about': 'हमारे बारे में',
+        'nav-programmes': 'कार्यक्रम',
+        'nav-projects': 'परियोजनाएँ',
+        'nav-gallery': 'गैलरी',
+        'nav-involved': 'जुड़ें',
+        'nav-contact': 'संपर्क',
+        'donate-now': 'अभी दान करें',
+        'hero-location': 'भोपाल • सीहोर • मध्य प्रदेश',
+        'hero-heading': 'निवारक स्वास्थ्य सेवा को आगे बढ़ाते हुए <br><span class="highlight-text">सामुदायिक कार्रवाई के माध्यम से।</span>',
+        'hero-subheading': 'अमिति वेलफेयर सोसाइटी एक गैर-लाभकारी संस्था है, जो सभी के लिए स्वस्थ समाज बनाने और समुदाय-आधारित आजीविका के अवसर विकसित करने के लिए कार्य करती है।',
+        'hero-support': 'हमारे कार्य का समर्थन करें →',
+        'hero-learn': 'हमारे बारे में जानें',
+        'sdg-health': 'अच्छा स्वास्थ्य और कल्याण',
+        'sdg-gender': 'लैंगिक समानता',
+        'tax-eligible': 'कर छूट के लिए पात्र'
+    }
+};
+
+function initLanguageSwitcher() {
+    const languageButton = document.getElementById('lang-btn');
+    if (!languageButton) return;
+
+    languageButton.addEventListener('click', () => {
+        setSiteLanguage(activeLanguage === 'en' ? 'hi' : 'en');
+    });
+
+    updateLanguageButton();
+}
+
+function setSiteLanguage(language) {
+    activeLanguage = language;
+    updateLanguageButton();
+}
+
+function updateLanguageButton() {
+    const languageButton = document.getElementById('lang-btn');
+    if (!languageButton) return;
+
+    const switchingToHindi = activeLanguage === 'en';
+    languageButton.textContent = switchingToHindi ? 'हिंदी' : 'English';
+    languageButton.setAttribute(
+        'aria-label',
+        switchingToHindi ? 'Switch language to Hindi' : 'Switch language to English'
+    );
+    languageButton.setAttribute('title', languageButton.getAttribute('aria-label'));
+    document.documentElement.lang = activeLanguage;
+
+    document.querySelectorAll('[data-i18n], [data-i18n-html]').forEach(element => {
+        const key = element.dataset.i18n || element.dataset.i18nHtml;
+        const translatedLabel = translations[activeLanguage][key];
+        if (!translatedLabel) return;
+
+        if (element.dataset.i18nHtml) {
+            element.innerHTML = translatedLabel;
+        } else {
+            element.textContent = translatedLabel;
+        }
+    });
+}
 
 /* ==========================================
    SPA NAVIGATION & HASH ROUTING
