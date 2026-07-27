@@ -170,6 +170,9 @@ document.addEventListener('DOMContentLoaded', () => {
    LANGUAGE SWITCHER
    ========================================== */
 let activeLanguage = 'en';
+const originalTextByNode = new WeakMap();
+const hindiTextCache = new Map();
+let languageChangeInProgress = false;
 
 const translations = {
     en: {
@@ -221,9 +224,104 @@ function initLanguageSwitcher() {
     updateLanguageButton();
 }
 
-function setSiteLanguage(language) {
+async function setSiteLanguage(language) {
+    if (languageChangeInProgress || language === activeLanguage) return;
+
+    languageChangeInProgress = true;
     activeLanguage = language;
     updateLanguageButton();
+
+    try {
+        if (language === 'hi') {
+            await translateRemainingPageContent();
+        } else {
+            restoreOriginalPageContent();
+        }
+    } finally {
+        languageChangeInProgress = false;
+        updateLanguageButton();
+    }
+}
+
+function getTranslatableTextNodes() {
+    const ignoredSelector = '[translate="no"], .notranslate, script, style, svg, noscript, code, pre';
+    const textNodes = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+            const parent = node.parentElement;
+            if (!parent || parent.closest(ignoredSelector) || !/[A-Za-z]/.test(node.nodeValue)) {
+                return NodeFilter.FILTER_REJECT;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+        }
+    });
+
+    let node;
+    while ((node = walker.nextNode())) {
+        textNodes.push(node);
+    }
+    return textNodes;
+}
+
+async function translateRemainingPageContent() {
+    const textNodes = getTranslatableTextNodes();
+    await runWithConcurrency(textNodes, 8, async node => {
+        const originalText = originalTextByNode.get(node) ?? node.nodeValue;
+        originalTextByNode.set(node, originalText);
+
+        if (!hindiTextCache.has(originalText)) {
+            hindiTextCache.set(originalText, await translateToHindi(originalText));
+        }
+        node.nodeValue = hindiTextCache.get(originalText);
+    });
+}
+
+function restoreOriginalPageContent() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+        const originalText = originalTextByNode.get(node);
+        if (originalText) node.nodeValue = originalText;
+    }
+}
+
+async function translateToHindi(text) {
+    // Keep the organisation name intact instead of letting machine translation
+    // turn “Amiti” into an unrelated Hindi word.
+    const protectedText = text
+        .replace(/Amiti Welfare Society/gi, '[[AMITI_WELFARE_SOCIETY]]')
+        .replace(/Amiti/gi, '[[AMITI]]');
+    const url = new URL('https://translate.googleapis.com/translate_a/single');
+    url.search = new URLSearchParams({
+        client: 'gtx',
+        sl: 'en',
+        tl: 'hi',
+        dt: 't',
+        q: protectedText
+    });
+
+    const response = await fetch(url);
+    if (!response.ok) return text;
+
+    const result = await response.json();
+    return (result[0]?.map(segment => segment[0]).join('') || text)
+        .replace(/\[\[\s*AMITI_WELFARE_SOCIETY\s*\]\]/gi, 'Amiti Welfare Society')
+        .replace(/\[\[\s*AMITI\s*\]\]/gi, 'Amiti');
+}
+
+async function runWithConcurrency(items, concurrency, task) {
+    let nextIndex = 0;
+    const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+        while (nextIndex < items.length) {
+            const item = items[nextIndex++];
+            try {
+                await task(item);
+            } catch {
+                // Keep the original English text if an individual translation request fails.
+            }
+        }
+    });
+    await Promise.all(workers);
 }
 
 function updateLanguageButton() {
