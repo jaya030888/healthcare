@@ -170,48 +170,24 @@ document.addEventListener('DOMContentLoaded', () => {
    LANGUAGE SWITCHER
    ========================================== */
 let activeLanguage = 'en';
-const originalTextByNode = new WeakMap();
-const hindiTextCache = new Map();
 let languageChangeInProgress = false;
+const originalContentByNode = new WeakMap();
+const originalAttributeValues = new WeakMap();
 
-const translations = {
-    en: {
-        'nav-home': 'Home',
-        'nav-about': 'About Us',
-        'nav-programmes': 'Programmes',
-        'nav-projects': 'Projects',
-        'nav-gallery': 'Gallery',
-        'nav-involved': 'Get Involved',
-        'nav-contact': 'Contact',
-        'donate-now': 'Donate Now',
-        'hero-location': 'BHOPAL • SEHORE • MADHYA PRADESH',
-        'hero-heading': 'Advancing preventive healthcare <br><span class="highlight-text">through community action.</span>',
-        'hero-subheading': 'Amiti Welfare Society is a not-for-profit organisation working to build a healthy society for all, along with community-based livelihood opportunities.',
-        'hero-support': 'Support Our Work →',
-        'hero-learn': 'Learn About Us',
-        'sdg-health': 'Good Health & Well-being',
-        'sdg-gender': 'Gender Equality',
-        'tax-eligible': 'Tax Exemption Eligible'
-    },
-    hi: {
-        'nav-home': 'होम',
-        'nav-about': 'हमारे बारे में',
-        'nav-programmes': 'कार्यक्रम',
-        'nav-projects': 'परियोजनाएँ',
-        'nav-gallery': 'गैलरी',
-        'nav-involved': 'जुड़ें',
-        'nav-contact': 'संपर्क',
-        'donate-now': 'अभी दान करें',
-        'hero-location': 'भोपाल • सीहोर • मध्य प्रदेश',
-        'hero-heading': 'निवारक स्वास्थ्य सेवा को आगे बढ़ाते हुए <br><span class="highlight-text">सामुदायिक कार्रवाई के माध्यम से।</span>',
-        'hero-subheading': 'अमिति वेलफेयर सोसाइटी एक गैर-लाभकारी संस्था है, जो सभी के लिए स्वस्थ समाज बनाने और समुदाय-आधारित आजीविका के अवसर विकसित करने के लिए कार्य करती है।',
-        'hero-support': 'हमारे कार्य का समर्थन करें →',
-        'hero-learn': 'हमारे बारे में जानें',
-        'sdg-health': 'अच्छा स्वास्थ्य और कल्याण',
-        'sdg-gender': 'लैंगिक समानता',
-        'tax-eligible': 'कर छूट के लिए पात्र'
-    }
-};
+let translations = {};
+const translationsReady = fetch('translations.json')
+    .then(response => {
+        if (!response.ok) throw new Error('Unable to load translations.');
+        return response.json();
+    })
+    .then(data => {
+        translations = data;
+        updateLanguageButton();
+    })
+    .catch(() => {
+        // Keep the original page content visible if the local file is unavailable.
+        translations = {};
+    });
 
 function initLanguageSwitcher() {
     const languageButtons = document.querySelectorAll('.lang-btn');
@@ -230,106 +206,14 @@ async function setSiteLanguage(language) {
     if (languageChangeInProgress || language === activeLanguage) return;
 
     languageChangeInProgress = true;
-    activeLanguage = language;
-    updateLanguageButton();
 
     try {
-        if (language === 'hi') {
-            await translateRemainingPageContent();
-        } else {
-            restoreOriginalPageContent();
-        }
+        await translationsReady;
+        activeLanguage = language;
     } finally {
         languageChangeInProgress = false;
         updateLanguageButton();
     }
-}
-
-function getTranslatableTextNodes() {
-    const ignoredSelector = '[translate="no"], .notranslate, script, style, svg, noscript, code, pre';
-    const textNodes = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode(node) {
-            const parent = node.parentElement;
-            if (!parent || parent.closest(ignoredSelector) || !/[A-Za-z]/.test(node.nodeValue)) {
-                return NodeFilter.FILTER_REJECT;
-            }
-            return NodeFilter.FILTER_ACCEPT;
-        }
-    });
-
-    let node;
-    while ((node = walker.nextNode())) {
-        textNodes.push(node);
-    }
-    return textNodes;
-}
-
-async function translateRemainingPageContent() {
-    const textNodes = getTranslatableTextNodes();
-    await runWithConcurrency(textNodes, 8, async node => {
-        const originalText = originalTextByNode.get(node) ?? node.nodeValue;
-        originalTextByNode.set(node, originalText);
-
-        if (!hindiTextCache.has(originalText)) {
-            hindiTextCache.set(originalText, await translateToHindi(originalText));
-        }
-        const translatedText = restoreProtectedNames(hindiTextCache.get(originalText));
-        hindiTextCache.set(originalText, translatedText);
-        node.nodeValue = translatedText;
-    });
-}
-
-function restoreOriginalPageContent() {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-        const originalText = originalTextByNode.get(node);
-        if (originalText) node.nodeValue = originalText;
-    }
-}
-
-async function translateToHindi(text) {
-    // Keep the organisation name intact instead of letting machine translation
-    // turn “Amiti” into an unrelated Hindi word.
-    const protectedText = text
-        .replace(/Amiti Welfare Society/gi, '[[AMITI_WELFARE_SOCIETY]]')
-        .replace(/Amiti/gi, '[[AMITI]]');
-    const url = new URL('https://translate.googleapis.com/translate_a/single');
-    url.search = new URLSearchParams({
-        client: 'gtx',
-        sl: 'en',
-        tl: 'hi',
-        dt: 't',
-        q: protectedText
-    });
-
-    const response = await fetch(url);
-    if (!response.ok) return text;
-
-    const result = await response.json();
-    return restoreProtectedNames(result[0]?.map(segment => segment[0]).join('') || text);
-}
-
-function restoreProtectedNames(text) {
-    return text
-        .replace(/\[\[[^\]]*AMITI[^\]]*WELFARE[^\]]*\]\]/gi, 'Amiti Welfare Society')
-        .replace(/\[\[\s*AMITI\s*\]\]/gi, 'Amiti');
-}
-
-async function runWithConcurrency(items, concurrency, task) {
-    let nextIndex = 0;
-    const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-        while (nextIndex < items.length) {
-            const item = items[nextIndex++];
-            try {
-                await task(item);
-            } catch {
-                // Keep the original English text if an individual translation request fails.
-            }
-        }
-    });
-    await Promise.all(workers);
 }
 
 function updateLanguageButton() {
@@ -357,6 +241,65 @@ function updateLanguageButton() {
         } else {
             element.textContent = translatedLabel;
         }
+    });
+
+    applyContentTranslations();
+    applyAttributeTranslations();
+}
+
+function applyContentTranslations() {
+    const contentTranslations = translations[activeLanguage]?.content || {};
+    const ignoredSelector = '[translate="no"], .notranslate, script, style, svg, noscript, code, pre';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+            const parent = node.parentElement;
+            return parent && !parent.closest(ignoredSelector) && /\S/.test(node.nodeValue)
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_REJECT;
+        }
+    });
+
+    let node;
+    while ((node = walker.nextNode())) {
+        const originalText = originalContentByNode.get(node) ?? node.nodeValue;
+        originalContentByNode.set(node, originalText);
+        const key = originalText.trim().replace(/\s+/g, ' ');
+        const translatedText = contentTranslations[key];
+
+        if (activeLanguage === 'en' || !translatedText) {
+            node.nodeValue = originalText;
+            continue;
+        }
+
+        const leadingWhitespace = originalText.match(/^\s*/)[0];
+        const trailingWhitespace = originalText.match(/\s*$/)[0];
+        node.nodeValue = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
+    }
+}
+
+function localizeContent(value) {
+    if (activeLanguage !== 'hi' || typeof value !== 'string') return value;
+    const contentTranslations = translations.hi?.content || {};
+    return contentTranslations[value] || contentTranslations[value.trim().replace(/\s+/g, ' ')] || value;
+}
+
+function applyAttributeTranslations() {
+    const attributeTranslations = translations[activeLanguage]?.attributes || {};
+    document.querySelectorAll('[placeholder], [title], [aria-label]').forEach(element => {
+        let originalValues = originalAttributeValues.get(element);
+        if (!originalValues) {
+            originalValues = {};
+            ['placeholder', 'title', 'aria-label'].forEach(attribute => {
+                if (element.hasAttribute(attribute)) originalValues[attribute] = element.getAttribute(attribute);
+            });
+            originalAttributeValues.set(element, originalValues);
+        }
+
+        Object.entries(originalValues).forEach(([attribute, originalValue]) => {
+            element.setAttribute(attribute, activeLanguage === 'hi'
+                ? (attributeTranslations[originalValue] || originalValue)
+                : originalValue);
+        });
     });
 }
 
@@ -645,8 +588,8 @@ function initDonationCalculator() {
             if (customVal && parseInt(customVal) >= 100) {
                 updateCalculatorImpact(customVal, true);
             } else {
-                headline.innerText = 'Calculate Your Support Impact';
-                description.innerText = 'Input or click a donation value above to see the diagnostic or nutrition outcomes.';
+                headline.innerText = localizeContent('Calculate Your Support Impact');
+                description.innerText = localizeContent('Input or click a donation value above to see the diagnostic or nutrition outcomes.');
             }
         });
     }
@@ -659,21 +602,31 @@ function updateCalculatorImpact(amountStr, isCustom = false) {
     if (!headline || !description) return;
 
     const parsedAmt = parseInt(amountStr);
-    headline.innerText = `Your donation of \u20B9 ${parsedAmt.toLocaleString('en-IN')} will fund:`;
+    headline.innerText = activeLanguage === 'hi'
+        ? `₹ ${parsedAmt.toLocaleString('en-IN')} का आपका दान निम्न कार्यों में सहायता करेगा:`
+        : `Your donation of \u20B9 ${parsedAmt.toLocaleString('en-IN')} will fund:`;
 
     // Direct mapping match
     if (donationCalculations[amountStr]) {
-        description.innerText = donationCalculations[amountStr].description;
+        description.innerText = localizeContent(donationCalculations[amountStr].description);
     } else {
         // Dynamic extrapolation for arbitrary amounts
         if (parsedAmt < 500) {
-            description.innerText = `Essential primary health checkup card and basic iron supplements for ${Math.floor(parsedAmt / 100)} children at our camps.`;
+            description.innerText = activeLanguage === 'hi'
+                ? `हमारे शिविरों में ${Math.floor(parsedAmt / 100)} बच्चों के लिए आवश्यक प्राथमिक स्वास्थ्य जाँच कार्ड और आयरन की मूल खुराक।`
+                : `Essential primary health checkup card and basic iron supplements for ${Math.floor(parsedAmt / 100)} children at our camps.`;
         } else if (parsedAmt < 2000) {
-            description.innerText = `A full medical diagnostics checkup, basic pharmacy drugs, and early specialist screening referrals for ${Math.floor(parsedAmt / 100)} villagers.`;
+            description.innerText = activeLanguage === 'hi'
+                ? `${Math.floor(parsedAmt / 100)} ग्रामीणों के लिए संपूर्ण चिकित्सा जाँच, आवश्यक दवाइयाँ और विशेषज्ञ जाँच के लिए प्रारंभिक रेफरल।`
+                : `A full medical diagnostics checkup, basic pharmacy drugs, and early specialist screening referrals for ${Math.floor(parsedAmt / 100)} villagers.`;
         } else if (parsedAmt < 5000) {
-            description.innerText = `Approximately ${Math.floor(parsedAmt / 50)} fresh, warm lunch meals distributed to recovering cancer patients at the hospital.`;
+            description.innerText = activeLanguage === 'hi'
+                ? `अस्पताल में स्वस्थ हो रहे कैंसर मरीजों को लगभग ${Math.floor(parsedAmt / 50)} ताज़े और गर्म दोपहर के भोजन वितरित किए जाएँगे।`
+                : `Approximately ${Math.floor(parsedAmt / 50)} fresh, warm lunch meals distributed to recovering cancer patients at the hospital.`;
         } else {
-            description.innerText = `Refraction checks and prescription vision eyeglasses for ${Math.floor(parsedAmt / 750)} elderly individuals, helping restore their livelihood agency.`;
+            description.innerText = activeLanguage === 'hi'
+                ? `${Math.floor(parsedAmt / 750)} बुजुर्गों के लिए दृष्टि जाँच और चिकित्सकीय पर्चे के अनुसार चश्मे, जिससे उनकी आजीविका की क्षमता को सहारा मिलेगा।`
+                : `Refraction checks and prescription vision eyeglasses for ${Math.floor(parsedAmt / 750)} elderly individuals, helping restore their livelihood agency.`;
         }
     }
 }
@@ -733,43 +686,43 @@ function openProjectDetails(projectKey) {
     const data = projectsData[projectKey];
     if (!data) return;
 
-    document.getElementById('modal-project-category').innerText = data.category;
+    document.getElementById('modal-project-category').innerText = localizeContent(data.category);
     
     // Switch class for color theme
     const catBadge = document.getElementById('modal-project-category');
     catBadge.className = 'project-modal-category badge';
     catBadge.classList.add(data.badgeClass);
 
-    document.getElementById('modal-project-title').innerText = data.title;
-    document.getElementById('modal-project-subtitle').innerText = data.subtitle;
-    document.getElementById('modal-project-desc').innerHTML = data.description;
+    document.getElementById('modal-project-title').innerText = localizeContent(data.title);
+    document.getElementById('modal-project-subtitle').innerText = localizeContent(data.subtitle);
+    document.getElementById('modal-project-desc').innerHTML = localizeContent(data.description);
 
     // Populating outcomes
     const outcomesContainer = document.getElementById('modal-project-outcomes');
     let listHTML = '<ul>';
     data.outcomes.forEach(out => {
-        listHTML += `<li>${out}</li>`;
+        listHTML += `<li>${localizeContent(out)}</li>`;
     });
     listHTML += '</ul>';
     outcomesContainer.innerHTML = listHTML;
 
-    document.getElementById('modal-metric-1-val').innerText = data.metric1Val;
-    document.getElementById('modal-metric-1-lbl').innerText = data.metric1Lbl;
-    document.getElementById('modal-metric-2-val').innerText = data.metric2Val;
-    document.getElementById('modal-metric-2-lbl').innerText = data.metric2Lbl;
+    document.getElementById('modal-metric-1-val').innerText = localizeContent(data.metric1Val);
+    document.getElementById('modal-metric-1-lbl').innerText = localizeContent(data.metric1Lbl);
+    document.getElementById('modal-metric-2-val').innerText = localizeContent(data.metric2Val);
+    document.getElementById('modal-metric-2-lbl').innerText = localizeContent(data.metric2Lbl);
 
     // Customise CTA box contextually
     const ctaBox = document.querySelector('#project-detail-modal .modal-cta-box');
     if (ctaBox) {
         if (projectKey === 'menses-project') {
             ctaBox.innerHTML = `
-                <h4>Partner or Support</h4>
-                <button class="btn-primary btn-full" onclick="closeModal('project-detail-modal'); openModal('menses-modal')">Express Interest</button>
+                <h4>${localizeContent('Partner or Support')}</h4>
+                <button class="btn-primary btn-full" onclick="closeModal('project-detail-modal'); openModal('menses-modal')">${localizeContent('Express Interest')}</button>
             `;
         } else {
             ctaBox.innerHTML = `
-                <h4>Directly support this project</h4>
-                <button class="btn-primary btn-full" onclick="closeModal('project-detail-modal'); openModal('donate-modal')">Donate to this Project</button>
+                <h4>${localizeContent('Directly support this project')}</h4>
+                <button class="btn-primary btn-full" onclick="closeModal('project-detail-modal'); openModal('donate-modal')">${localizeContent('Donate to this Project')}</button>
             `;
         }
     }

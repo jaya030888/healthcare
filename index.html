@@ -18,6 +18,7 @@
         rel="stylesheet">
     <!-- Stylesheet -->
     <link rel="stylesheet" href="style.css">
+    <link rel="preload" href="translations.json" as="fetch" type="application/json" crossorigin="anonymous">
 </head>
 
 <body>
@@ -2196,17 +2197,15 @@
                     </div>
                 </div>
 
-                <!-- Embedded Map Placeholder (Styled cleanly with CSS) -->
+                <!-- Office location map -->
                 <div class="map-placeholder-section">
                     <h3>Office Location</h3>
-                    <div class="simulated-map">
-                        <div class="map-marker-pin"></div>
-                        <div class="map-tooltip">
-                            <strong>Amiti Social Welfare Society</strong>
-                            <span>Vijay Nagar, Lal Ghati, Bhopal</span>
-                        </div>
-                        <div class="map-coordinates">Coordinates: 23.2843° N, 77.3629° E</div>
+                    <div class="office-map">
+                        <iframe title="Amiti Social Welfare Society office location"
+                            src="https://www.google.com/maps?q=D-1%2C%20C%20Sector%2C%20Vijay%20Nagar%2C%20Lal%20Ghati%2C%20Bhopal%2C%20Madhya%20Pradesh%20462030%2C%20India&z=16&output=embed"
+                            loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
                     </div>
+                    <a class="map-directions-link" href="https://www.google.com/maps/search/?api=1&query=D-1%2C%20C%20Sector%2C%20Vijay%20Nagar%2C%20Lal%20Ghati%2C%20Bhopal%2C%20Madhya%20Pradesh%20462030%2C%20India" target="_blank" rel="noopener">Get directions</a>
                 </div>
 
             </div>
