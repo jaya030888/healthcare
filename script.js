@@ -751,17 +751,46 @@ function triggerToast(title, text) {
     }
 }
 
+const WHATSAPP_NUMBER = '919179119322';
+
+/**
+ * Format form submission data and open WhatsApp chat with the organization's number.
+ */
+function submitFormToEmail(form, subject, payload, successTitle, successMessage, modalId = null) {
+    const lines = [`*${subject}*`, ''];
+    for (const [key, value] of Object.entries(payload)) {
+        if (value !== undefined && value !== null && String(value).trim() !== '') {
+            const label = key.replace(/_/g, ' ');
+            lines.push(`*${label}:* ${String(value).trim()}`);
+        }
+    }
+
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(whatsappUrl, '_blank', 'noopener');
+
+    if (modalId) closeModal(modalId);
+    if (form) form.reset();
+    triggerToast(successTitle, successMessage);
+}
+
 // Contact page message form
 function handleContactSubmit(event) {
     event.preventDefault();
-    const name = document.getElementById('contact-name').value;
-    
-    // Clear form
-    document.getElementById('contact-form').reset();
+    const form = document.getElementById('contact-form');
+    const name = document.getElementById('contact-name').value.trim();
 
-    // Trigger Toast
-    triggerToast(
-        'Message Transmitted!', 
+    submitFormToEmail(
+        form,
+        `New Contact Enquiry from ${name}`,
+        {
+            Form: 'Contact Us',
+            Name: name,
+            Email: document.getElementById('contact-email').value.trim(),
+            Organization: document.getElementById('contact-org').value.trim() || 'N/A',
+            Purpose: document.getElementById('contact-purpose').value,
+            Message: document.getElementById('contact-message').value.trim()
+        },
+        'Message Transmitted!',
         `Thank you ${name}, our outreach liaison will contact you shortly.`
     );
 }
@@ -769,59 +798,88 @@ function handleContactSubmit(event) {
 // Donation Modal submission
 function handleDonationSubmit(event) {
     event.preventDefault();
+    const form = document.getElementById('donation-modal-form');
     const amount = document.getElementById('donate-amount').value;
-    const name = document.getElementById('donate-name').value;
-    
-    // Close modal
-    closeModal('donate-modal');
-    document.getElementById('donation-modal-form').reset();
+    const name = document.getElementById('donate-name').value.trim();
 
-    // Trigger Success Toast
-    triggerToast(
-        'Intent Captured!', 
-        `Thank you ${name} for pledging \u20B9 ${parseInt(amount).toLocaleString('en-IN')}. Receipt generated on verify.`
+    submitFormToEmail(
+        form,
+        `New Donation Pledge: ₹${parseInt(amount, 10).toLocaleString('en-IN')} from ${name}`,
+        {
+            Form: 'Donation Pledge',
+            Amount_INR: amount,
+            Name: name,
+            PAN: document.getElementById('donate-pan').value.trim() || 'Not provided',
+            Email: document.getElementById('donate-email').value.trim()
+        },
+        'Intent Captured!',
+        `Thank you ${name} for pledging \u20B9 ${parseInt(amount, 10).toLocaleString('en-IN')}. Receipt generated on verify.`,
+        'donate-modal'
     );
 }
 
 // Volunteer Modal submission
 function handleVolunteerSubmit(event) {
     event.preventDefault();
-    const name = document.getElementById('vol-name').value;
+    const form = document.getElementById('volunteer-modal-form');
+    const name = document.getElementById('vol-name').value.trim();
 
-    closeModal('volunteer-modal');
-    document.getElementById('volunteer-modal-form').reset();
-
-    triggerToast(
-        'Application Logged!', 
-        `Thank you ${name}, we have scheduled your briefing application review.`
+    submitFormToEmail(
+        form,
+        `New Volunteer Application from ${name}`,
+        {
+            Form: 'Volunteer Application',
+            Name: name,
+            Phone: document.getElementById('vol-phone').value.trim(),
+            Skill_Area: document.getElementById('vol-skill').value,
+            Motivation: document.getElementById('vol-message').value.trim() || 'N/A'
+        },
+        'Application Logged!',
+        `Thank you ${name}, we have scheduled your briefing application review.`,
+        'volunteer-modal'
     );
 }
 
 // Partner Modal submission
 function handlePartnerSubmit(event) {
     event.preventDefault();
-    const company = document.getElementById('part-company').value;
+    const form = document.getElementById('partner-modal-form');
+    const company = document.getElementById('part-company').value.trim();
 
-    closeModal('partner-modal');
-    document.getElementById('partner-modal-form').reset();
-
-    triggerToast(
-        'Proposal Inititated!', 
-        `Thank you for initiating CSR contact. We will reply to ${company} within 48 hours.`
+    submitFormToEmail(
+        form,
+        `New CSR / Partnership Enquiry from ${company}`,
+        {
+            Form: 'CSR & Institutional Partnership',
+            Organization: company,
+            Contact_Person: document.getElementById('part-contact').value.trim(),
+            Email: document.getElementById('part-email').value.trim(),
+            Focus_Area: document.getElementById('part-area').value
+        },
+        'Proposal Initiated!',
+        `Thank you for initiating CSR contact. We will reply to ${company} within 48 hours.`,
+        'partner-modal'
     );
 }
 
 // MENSES Initiative Express Interest submission
 function handleMensesSubmit(event) {
     event.preventDefault();
-    const name = document.getElementById('men-name').value;
+    const form = document.getElementById('menses-modal-form');
+    const name = document.getElementById('men-name').value.trim();
 
-    closeModal('menses-modal');
-    document.getElementById('menses-modal-form').reset();
-
-    triggerToast(
-        'Interest Registered!', 
-        `Thank you ${name}. You have been added to our MENSES briefing newsletter.`
+    submitFormToEmail(
+        form,
+        `New MENSES Initiative Interest from ${name}`,
+        {
+            Form: 'MENSES Initiative',
+            Name: name,
+            Role: document.getElementById('men-role').value,
+            Contact: document.getElementById('men-contact').value.trim()
+        },
+        'Interest Registered!',
+        `Thank you ${name}. You have been added to our MENSES briefing newsletter.`,
+        'menses-modal'
     );
 }
 
@@ -848,14 +906,22 @@ function simulateDownload(filename) {
 // Internship Modal Form Submission Handler
 function handleInternshipModalSubmit(event) {
     event.preventDefault();
-    const name = document.getElementById('int-name-modal').value;
+    const form = document.getElementById('internship-modal-form');
+    const name = document.getElementById('int-name-modal').value.trim();
 
-    closeModal('internship-detail-modal');
-    document.getElementById('internship-modal-form').reset();
-
-    triggerToast(
-        'Application Logged!', 
-        `Thank you ${name}. Your internship application has been successfully transmitted.`
+    submitFormToEmail(
+        form,
+        `New Mental Health Internship Application from ${name}`,
+        {
+            Form: 'Mental Health Internship',
+            Name: name,
+            Email: document.getElementById('int-email-modal').value.trim(),
+            Phone: document.getElementById('int-phone-modal').value.trim(),
+            Education_Profession: document.getElementById('int-edu-modal').value.trim()
+        },
+        'Application Logged!',
+        `Thank you ${name}. Your internship application has been successfully transmitted.`,
+        'internship-detail-modal'
     );
 }
 
