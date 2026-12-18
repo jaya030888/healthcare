@@ -1,0 +1,44 @@
+name: Instagram Gallery Sync
+
+on:
+  schedule:
+    # Runs once per day at 02:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-instagram:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Sync Behold feed to Cloudinary and JSON archive
+        env:
+          BEHOLD_FEED_URL: ${{ secrets.BEHOLD_FEED_URL }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          CLOUDINARY_FOLDER: 'amiti-instagram'
+          MAX_POSTS: '30'
+        run: node scripts/sync-instagram.mjs
+
+      - name: Commit and push updated archive if changed
+        run: |
+          if git diff --quiet data/instagram-posts.json; then
+            echo "No changes to data/instagram-posts.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/instagram-posts.json
+          git commit -m "chore: sync Instagram gallery archive"
+          git push

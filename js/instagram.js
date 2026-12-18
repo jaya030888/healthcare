@@ -1,12 +1,13 @@
 /**
- * Amiti Social Welfare Society — Instagram Gallery Integration (Behold JSON Feed)
- * Fetches posts from Behold's public JSON endpoint and renders them using the
- * website's native polaroid .gallery-item cards (with no third-party branding).
+ * Amiti Social Welfare Society — Permanent Instagram Gallery Archive Loader
+ * Loads up to 30 archived posts (newest first) from data/instagram-posts.json
+ * and renders them into the existing polaroid gallery.
  */
 (function () {
-    const BEHOLD_FEED_URL = 'https://feeds.behold.so/ByWjtCcNXfmIv1wQXYTP';
+    const ARCHIVE_URL = 'data/instagram-posts.json';
     const MAX_CAPTION_LENGTH = 90;
     const HOME_PREVIEW_COUNT = 4;
+    const MAX_GALLERY_POSTS = 30;
 
     function formatCaption(caption) {
         if (!caption || typeof caption !== 'string') {
@@ -18,19 +19,25 @@
         return `${cleaned.slice(0, MAX_CAPTION_LENGTH - 1).trimEnd()}…`;
     }
 
-    function getPostImageUrl(post) {
-        if (!post || typeof post !== 'object') return '';
-        if (post.mediaType === 'VIDEO') {
-            return post.thumbnailUrl || post.sizes?.medium?.mediaUrl || post.sizes?.large?.mediaUrl || post.mediaUrl || '';
+    function setStatus(type, message) {
+        const statusEl = document.getElementById('instagram-gallery-status');
+        if (!statusEl) return;
+        if (!message) {
+            statusEl.hidden = true;
+            statusEl.textContent = '';
+            statusEl.className = 'instagram-gallery-status';
+            return;
         }
-        return post.sizes?.medium?.mediaUrl || post.sizes?.large?.mediaUrl || post.mediaUrl || post.thumbnailUrl || '';
+        statusEl.hidden = false;
+        statusEl.className = `instagram-gallery-status is-${type}`;
+        statusEl.textContent = message;
     }
 
     function createPolaroidCard(post) {
-        const imageUrl = getPostImageUrl(post);
+        const imageUrl = post?.mediaUrl || post?.sourceMediaUrl;
         if (!imageUrl) return null;
 
-        const captionText = formatCaption(post.prunedCaption || post.caption);
+        const captionText = formatCaption(post.caption);
         const card = document.createElement('a');
         card.className = 'gallery-item gallery-item-link';
         card.href = post.permalink || 'https://www.instagram.com/amiti_aws/';
@@ -47,7 +54,11 @@
         img.loading = 'lazy';
         img.decoding = 'async';
         img.addEventListener('error', () => {
-            card.remove();
+            if (post.sourceMediaUrl && img.src !== post.sourceMediaUrl) {
+                img.src = post.sourceMediaUrl;
+            } else {
+                card.remove();
+            }
         });
         mediaWrap.appendChild(img);
 
@@ -67,30 +78,39 @@
         return card;
     }
 
-    async function loadBeholdFeed() {
+    async function loadInstagramArchive() {
+        const fullGrid = document.getElementById('full-instagram-gallery');
+        const homeGrid = document.getElementById('home-instagram-gallery');
+        const staticAnchor = fullGrid ? fullGrid.firstChild : null;
+
+        setStatus('loading', 'Loading latest Instagram posts…');
+
         try {
-            const response = await fetch(BEHOLD_FEED_URL, {
+            const response = await fetch(ARCHIVE_URL, {
                 method: 'GET',
                 headers: { Accept: 'application/json' }
             });
-            if (!response.ok) return;
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
 
             const data = await response.json();
-            const posts = Array.isArray(data?.posts) ? data.posts : [];
-            if (posts.length === 0) return;
+            const posts = (Array.isArray(data?.posts) ? data.posts : []).slice(0, MAX_GALLERY_POSTS);
 
-            const fullGrid = document.getElementById('full-instagram-gallery');
+            if (posts.length === 0) {
+                setStatus('empty', 'No archived Instagram posts yet. Showing field highlights.');
+                return;
+            }
+
             if (fullGrid) {
                 const fragment = document.createDocumentFragment();
                 posts.forEach((post) => {
                     const card = createPolaroidCard(post);
                     if (card) fragment.appendChild(card);
                 });
-                // Prepend live Instagram posts before archived field photos
-                fullGrid.insertBefore(fragment, fullGrid.firstChild);
+                fullGrid.insertBefore(fragment, staticAnchor);
             }
 
-            const homeGrid = document.getElementById('home-instagram-gallery');
             if (homeGrid && posts.length >= HOME_PREVIEW_COUNT) {
                 homeGrid.innerHTML = '';
                 posts.slice(0, HOME_PREVIEW_COUNT).forEach((post) => {
@@ -98,10 +118,13 @@
                     if (card) homeGrid.appendChild(card);
                 });
             }
+
+            setStatus('none', '');
         } catch (err) {
-            console.warn('[Instagram Gallery] Could not load Behold feed:', err?.message || err);
+            console.warn('[Instagram Archive] Could not load archived posts:', err?.message || err);
+            setStatus('error', 'Live Instagram archive is currently unavailable. Showing archived field photos.');
         }
     }
 
-    document.addEventListener('DOMContentLoaded', loadBeholdFeed);
+    document.addEventListener('DOMContentLoaded', loadInstagramArchive);
 })();
