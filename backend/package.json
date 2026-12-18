@@ -1,0 +1,20 @@
+{
+  "name": "amiti-instagram-backend",
+  "version": "1.0.0",
+  "description": "Backend API proxy for Amiti Social Welfare Society Instagram gallery using official Meta Instagram API with Instagram Login.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
