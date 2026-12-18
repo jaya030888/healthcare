@@ -415,51 +415,87 @@ function initMobileMenu() {
 
 // Statistics animation observer
 let countersRunOnce = false;
+const activeCounterTimers = [];
 
-function initStatsObserver() {
+function isStatsSectionVisible(statsSection) {
+    if (!statsSection || statsSection.offsetParent === null) return false;
+    const rect = statsSection.getBoundingClientRect();
+    return rect.top < window.innerHeight && rect.bottom > 0;
+}
+
+function maybeTriggerStats() {
+    if (countersRunOnce) return;
     const statsSection = document.querySelector('.stats-section');
-    if (statsSection) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting && !countersRunOnce) {
-                    triggerStatsCounters();
-                    countersRunOnce = true;
-                }
-            });
-        }, { threshold: 0.2 });
-
-        observer.observe(statsSection);
+    if (isStatsSectionVisible(statsSection)) {
+        countersRunOnce = true;
+        triggerStatsCounters();
     }
 }
 
+function initStatsObserver() {
+    const statsSection = document.querySelector('.stats-section');
+    if (!statsSection) return;
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !countersRunOnce) {
+                    countersRunOnce = true;
+                    triggerStatsCounters();
+                }
+            });
+        }, { threshold: 0.01 });
+
+        observer.observe(statsSection);
+    }
+
+    // Fallback for fast mobile scrolling or when section is already in view
+    window.addEventListener('scroll', maybeTriggerStats, { passive: true });
+    maybeTriggerStats();
+}
+
 function triggerStatsCounters() {
+    countersRunOnce = true;
+    while (activeCounterTimers.length) {
+        clearInterval(activeCounterTimers.pop());
+    }
+
     const counters = document.querySelectorAll('.counter');
     counters.forEach(counter => {
-        const target = parseInt(counter.getAttribute('data-target'));
-        const duration = 2000; // 2 seconds
-        const stepTime = Math.max(Math.floor(duration / target), 15);
-        let start = 0;
-        
-        // Adjust stepping for large numbers like 50,000
-        const stepVal = target > 1000 ? Math.ceil(target / 100) : 1;
+        const target = parseInt(counter.getAttribute('data-target'), 10);
+        if (Number.isNaN(target)) return;
+
+        const duration = 1400;
+        const startTime = performance.now();
 
         const timer = setInterval(() => {
-            start += stepVal;
-            if (start >= target) {
+            const elapsed = performance.now() - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const current = Math.round(target * progress);
+
+            counter.innerText = current.toLocaleString('en-IN');
+            if (progress >= 1) {
                 counter.innerText = target.toLocaleString('en-IN');
                 clearInterval(timer);
-            } else {
-                counter.innerText = start.toLocaleString('en-IN');
             }
-        }, stepTime);
+        }, 16);
+
+        activeCounterTimers.push(timer);
     });
 }
 
 function resetStatsCounters() {
+    while (activeCounterTimers.length) {
+        clearInterval(activeCounterTimers.pop());
+    }
     countersRunOnce = false;
     document.querySelectorAll('.counter').forEach(counter => {
-        counter.innerText = '0';
+        const target = parseInt(counter.getAttribute('data-target'), 10);
+        if (!Number.isNaN(target)) {
+            counter.innerText = target.toLocaleString('en-IN');
+        }
     });
+    requestAnimationFrame(maybeTriggerStats);
 }
 
 // Testimonials Slider
