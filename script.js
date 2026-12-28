@@ -148,6 +148,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Testimonial Slider Setup
     initTestimonialsSlider();
 
+    // Gallery Lightbox Setup
+    initGalleryLightbox();
+
+    // Dynamic Footer Copyright Year
+    const footerYearEl = document.getElementById('footer-year');
+    if (footerYearEl) {
+        footerYearEl.textContent = String(new Date().getFullYear());
+    }
+
     // Programmes Filters Setup
     initProgrammesFilters();
 
@@ -986,6 +995,70 @@ function handleInternshipModalSubmit(event) {
         `Thank you ${name}. Your internship application has been successfully transmitted.`,
         'internship-detail-modal'
     );
+}
+
+// Gallery Lightbox for static field photographs
+function openGalleryLightbox(src, alt, caption) {
+    const lightbox = document.getElementById('gallery-lightbox');
+    const img = document.getElementById('lightbox-img');
+    const cap = document.getElementById('lightbox-caption');
+    if (!lightbox || !img || !cap) return;
+
+    img.src = src;
+    img.alt = alt || caption || 'Amiti Social Welfare Society photograph';
+    cap.textContent = caption || alt || '';
+    lightbox.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeGalleryLightbox() {
+    const lightbox = document.getElementById('gallery-lightbox');
+    if (!lightbox) return;
+    lightbox.classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+function initGalleryLightbox() {
+    const lightbox = document.getElementById('gallery-lightbox');
+    if (lightbox) {
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) {
+                closeGalleryLightbox();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox && lightbox.classList.contains('active')) {
+            closeGalleryLightbox();
+        }
+    });
+
+    document.querySelectorAll('.gallery-item:not(.gallery-item-link)').forEach((item) => {
+        const img = item.querySelector('img');
+        const cap = item.querySelector('.gallery-caption');
+        if (!img) return;
+
+        if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+        if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
+
+        item.setAttribute('role', 'button');
+        item.setAttribute('tabindex', '0');
+        item.setAttribute('aria-label', `View larger photo: ${cap ? cap.textContent.trim() : img.alt}`);
+
+        const open = () => openGalleryLightbox(img.src, img.alt, cap ? cap.textContent.trim() : '');
+        item.addEventListener('click', open);
+        item.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                open();
+            }
+        });
+    });
+}
+
+function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // Toggle Floating WhatsApp Chat Widget

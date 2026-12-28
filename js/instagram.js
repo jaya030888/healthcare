@@ -33,7 +33,7 @@
         statusEl.textContent = message;
     }
 
-    function createPolaroidCard(post) {
+    function createPolaroidCard(post, { allowRemove = true } = {}) {
         const imageUrl = post?.mediaUrl || post?.sourceMediaUrl;
         if (!imageUrl) return null;
 
@@ -56,18 +56,11 @@
         img.addEventListener('error', () => {
             if (post.sourceMediaUrl && img.src !== post.sourceMediaUrl) {
                 img.src = post.sourceMediaUrl;
-            } else {
+            } else if (allowRemove) {
                 card.remove();
             }
         });
         mediaWrap.appendChild(img);
-
-        if (post.mediaType === 'VIDEO') {
-            const badge = document.createElement('span');
-            badge.className = 'ig-media-badge';
-            badge.textContent = 'Video';
-            mediaWrap.appendChild(badge);
-        }
 
         const captionEl = document.createElement('div');
         captionEl.className = 'gallery-caption';
@@ -113,9 +106,31 @@
 
             if (homeGrid && posts.length >= HOME_PREVIEW_COUNT) {
                 homeGrid.innerHTML = '';
+                const backupQueue = posts.slice(HOME_PREVIEW_COUNT);
                 posts.slice(0, HOME_PREVIEW_COUNT).forEach((post) => {
-                    const card = createPolaroidCard(post);
-                    if (card) homeGrid.appendChild(card);
+                    const card = createPolaroidCard(post, { allowRemove: false });
+                    if (!card) return;
+                    const img = card.querySelector('img');
+                    if (img) {
+                        img.addEventListener('error', () => {
+                            if (post.sourceMediaUrl && img.src !== post.sourceMediaUrl) {
+                                img.src = post.sourceMediaUrl;
+                                return;
+                            }
+                            const nextPost = backupQueue.shift();
+                            const nextUrl = nextPost ? (nextPost.mediaUrl || nextPost.sourceMediaUrl) : '';
+                            if (nextPost && nextUrl) {
+                                card.href = nextPost.permalink || 'https://www.instagram.com/amiti_aws/';
+                                img.src = nextUrl;
+                                img.alt = formatCaption(nextPost.caption);
+                                const capEl = card.querySelector('.gallery-caption');
+                                if (capEl) capEl.textContent = formatCaption(nextPost.caption);
+                            } else {
+                                img.src = 'asset/school_camp.webp';
+                            }
+                        });
+                    }
+                    homeGrid.appendChild(card);
                 });
             }
 
