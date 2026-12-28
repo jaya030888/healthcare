@@ -10,6 +10,8 @@
         content="Amiti Welfare Society works to build a healthy society for all, combining healthcare access, health awareness, nutrition, mental health, and women's economic empowerment.">
     <meta name="keywords"
         content="Amiti Welfare, NGO Bhopal, Women Healthcare, Preventive Healthcare, NGO Darpan, 80G Tax Exemption, India Social Welfare, Mental Health Internship">
+    <!-- Amiti's approved Razorpay Hosted Payment Page URL -->
+    <meta name="razorpay-payment-page-url" content="https://rzp.io/rzp/Uz12AuzP">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2317,64 +2319,31 @@
                     <div class="modal-form-side">
                         <form id="donation-modal-form" onsubmit="handleDonationSubmit(event)">
                             <div class="form-group">
-                                <label for="donate-amount">Donation Amount (INR)</label>
+                                <label for="donate-amount">Selected Contribution (INR)</label>
                                 <input type="number" id="donate-amount" required min="100" value="1500">
                             </div>
-                            <div class="form-group">
-                                <label for="donate-name">Full Name</label>
-                                <input type="text" id="donate-name" required placeholder="Your Name">
-                            </div>
-                            <div class="form-group">
-                                <label for="donate-pan">PAN Number (Required for 80G tax receipt)</label>
-                                <input type="text" id="donate-pan" placeholder="ABCDE1234F"
-                                    pattern="[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}" style="text-transform: uppercase;">
-                            </div>
-                            <div class="form-group">
-                                <label for="donate-email">Email Address</label>
-                                <input type="email" id="donate-email" required placeholder="name@email.com">
-                            </div>
-                            <button type="submit" class="btn-primary btn-full">Generate QR Code / Payment
-                                details</button>
+                            <p class="donate-helper-text">
+                                You will be redirected to Razorpay&rsquo;s secure hosted Payment Page to complete your
+                                contribution via UPI, Debit/Credit Card, or NetBanking and enter your 80G receipt details.
+                            </p>
+                            <div id="donate-status-note" class="donate-status-note" aria-live="polite" hidden></div>
+                            <button type="submit" id="razorpay-donate-btn" class="btn-primary btn-full">
+                                Donate Securely via Razorpay &rarr;
+                            </button>
                         </form>
                     </div>
                     <div class="modal-payment-side">
-                        <div class="qr-container-box">
-                            <h4>Direct UPI & Bank Transfer</h4>
-                            <div class="simulated-qr">
-                                <div class="qr-code-img">
-                                    <!-- Simple SVG QR simulation -->
-                                    <svg width="120" height="120" viewBox="0 0 100 100" fill="currentColor">
-                                        <rect x="0" y="0" width="30" height="30"></rect>
-                                        <rect x="5" y="5" width="20" height="20" fill="white"></rect>
-                                        <rect x="10" y="10" width="10" height="10"></rect>
-
-                                        <rect x="70" y="0" width="30" height="30"></rect>
-                                        <rect x="75" y="5" width="20" height="20" fill="white"></rect>
-                                        <rect x="80" y="10" width="10" height="10"></rect>
-
-                                        <rect x="0" y="70" width="30" height="30"></rect>
-                                        <rect x="5" y="75" width="20" height="20" fill="white"></rect>
-                                        <rect x="10" y="80" width="10" height="10"></rect>
-
-                                        <rect x="40" y="40" width="20" height="20"></rect>
-                                        <rect x="45" y="45" width="10" height="10" fill="white"></rect>
-
-                                        <rect x="40" y="10" width="15" height="5"></rect>
-                                        <rect x="80" y="45" width="10" height="15"></rect>
-                                        <rect x="10" y="45" width="15" height="5"></rect>
-                                        <rect x="45" y="80" width="15" height="10"></rect>
-                                    </svg>
-                                </div>
-                                <span class="upi-id-label">amitisocialwelfare@upi</span>
-                            </div>
-                            <div class="bank-details-box">
-                                <h5>Direct Bank Wire Transfer</h5>
-                                <p><strong>Bank:</strong> State Bank of India<br>
-                                    <strong>Account Name:</strong> Amiti Social Welfare Society<br>
-                                    <strong>Account No:</strong> 39820199201<br>
-                                    <strong>IFSC Code:</strong> SBIN0003290
-                                </p>
-                            </div>
+                        <div class="qr-container-box donate-trust-box">
+                            <h4>Safe &amp; Verified Giving</h4>
+                            <ul class="donate-trust-list">
+                                <li><strong>100% 80G Tax Exempt:</strong> Eligible for tax deduction under Section 80G.</li>
+                                <li><strong>Hosted by Razorpay:</strong> Encrypted checkout supporting UPI, Cards &amp; NetBanking.</li>
+                                <li><strong>Institutional &amp; CSR Grants:</strong> Need an official invoice or MoU?</li>
+                            </ul>
+                            <button type="button" class="btn-secondary btn-full"
+                                onclick="closeModal('donate-modal'); navigateTo('contact');">
+                                Contact for CSR / Direct Transfer
+                            </button>
                         </div>
                     </div>
                 </div>

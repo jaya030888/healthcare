@@ -831,26 +831,53 @@ function handleContactSubmit(event) {
     );
 }
 
-// Donation Modal submission
+// Amiti's Razorpay Hosted Payment Page URL
+const DEFAULT_RAZORPAY_PAYMENT_PAGE_URL = 'https://rzp.io/rzp/Uz12AuzP';
+
+function getRazorpayPaymentPageUrl() {
+    const meta = document.querySelector('meta[name="razorpay-payment-page-url"]');
+    const raw = (meta && meta.content ? meta.content : DEFAULT_RAZORPAY_PAYMENT_PAGE_URL).trim();
+    if (!raw || raw.includes('YOUR_AMITI_PAYMENT_PAGE_ID')) {
+        return '';
+    }
+    return raw;
+}
+
+// Donation Modal submission (Redirects to Razorpay Hosted Payment Page)
 function handleDonationSubmit(event) {
     event.preventDefault();
-    const form = document.getElementById('donation-modal-form');
-    const amount = document.getElementById('donate-amount').value;
-    const name = document.getElementById('donate-name').value.trim();
+    const amountInput = document.getElementById('donate-amount');
+    const amountInr = amountInput ? parseInt(amountInput.value, 10) : 1500;
+    const statusNote = document.getElementById('donate-status-note');
 
-    submitFormToEmail(
-        form,
-        `New Donation Pledge: ₹${parseInt(amount, 10).toLocaleString('en-IN')} from ${name}`,
-        {
-            Form: 'Donation Pledge',
-            Amount_INR: amount,
-            Name: name,
-            PAN: document.getElementById('donate-pan').value.trim() || 'Not provided',
-            Email: document.getElementById('donate-email').value.trim()
-        },
-        'Intent Captured!',
-        `Thank you ${name} for pledging \u20B9 ${parseInt(amount, 10).toLocaleString('en-IN')}. Receipt generated on verify.`,
-        'donate-modal'
+    if (Number.isNaN(amountInr) || amountInr < 100) {
+        triggerToast('Invalid Amount', 'Minimum donation amount is ₹ 100.');
+        return;
+    }
+
+    const paymentPageUrl = getRazorpayPaymentPageUrl();
+    if (!paymentPageUrl) {
+        if (statusNote) {
+            statusNote.hidden = false;
+            statusNote.textContent = 'Online payment link is being finalized. Please contact info@amitihealthcare.org or +91 91791 19322 to contribute.';
+        }
+        triggerToast(
+            'Donation Page Pending',
+            'Razorpay Payment Page URL is not yet configured. Please contact us to donate.'
+        );
+        return;
+    }
+
+    if (statusNote) {
+        statusNote.hidden = true;
+        statusNote.textContent = '';
+    }
+
+    window.open(paymentPageUrl, '_blank', 'noopener,noreferrer');
+    closeModal('donate-modal');
+    triggerToast(
+        'Redirecting to Razorpay',
+        'Complete your secure contribution on Amiti’s Razorpay Payment Page.'
     );
 }
 
